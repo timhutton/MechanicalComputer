@@ -192,11 +192,17 @@ parts.append(updater)
 
 updater_sleeve = Box(updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness * 2)\
     - Box(updater_rod_thickness + clearance * 2, updater_rod_thickness, updater_rod_thickness + clearance * 2)
-updater_sleeve = updater_sleeve.translate((updater.center().X, temp_track_offset / 2, updater_rod_center_z))
-updater_sleeve += updater_sleeve.translate((0, -temp_track_offset * 2, 0))
-edge_slider = Box(peg_separation, updater_rod_thickness * 2, updater_rod_thickness * 2 + track_thickness + clearance * 2)\
-    .translate((0, temp_track_offset / 2, track_thickness / 2 + updater_rod_thickness / 3))
-carriage = updater_sleeve + edge_slider
+updater_sleeve = updater_sleeve.translate((updater.center().X, -temp_track_offset / 2, updater_rod_center_z))
+edge_slider1 = Box(peg_separation, updater_rod_thickness * 2, updater_rod_thickness * 4 + track_thickness)
+edge_slider2 = edge_slider1.translate((0, -1.5 * temp_track_offset, track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3))
+edge_slider1 = edge_slider1.translate((0, temp_track_offset / 2, track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3))
+edge_slider1 -= offset(track, amount=clearance)
+edge_slider2 -= offset(track, amount=clearance)
+edge_slider1 -= offset(updater, amount=clearance)
+edge_slider2 -= offset(updater, amount=clearance)
+carriage_handle = Box(peg_separation / 2, temp_track_offset * 2 + updater_rod_thickness * 2, updater_rod_thickness)\
+    .translate((0, -temp_track_offset / 2, updater_rod_thickness * 4.5))
+carriage = carriage_handle + updater_sleeve + edge_slider1 + edge_slider2
 carriage.label = "carriage"
 parts.append(carriage)
 
