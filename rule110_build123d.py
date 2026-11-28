@@ -161,7 +161,7 @@ for peg_idx in range(num_pegs):
         (0,\
         -slot_length / 2 + slot_length * temp_peg_values[peg_idx],\
         0))
-    peg.label = f"temp_peg.{peg_idx:03d}"
+    temp_peg.label = f"temp_peg.{peg_idx:03d}"
     parts.append(temp_peg)
     peg = peg.translate(\
         (0,\
@@ -169,6 +169,13 @@ for peg_idx in range(num_pegs):
         0))
     peg.label = f"peg.{peg_idx:03d}"
     parts.append(peg)
+
+updater_x = 0
+updater_y = 0
+#updater_x = peg_separation / 2  # move to check it fits between two pegs
+#updater_y = travel / 2 
+#updater_x = peg_separation  # move to next peg
+#updater_y = travel
 
 sensor = Box(sensor_diag / math.sqrt(2), sensor_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))
 # TODO: hollow out sensor
@@ -185,10 +192,7 @@ actuator2 = actuator2.translate((0, (-temp_track_offset) - travel * 2, 0))
 updater = sensor + updater_rod + actuator1 + actuator2
 updater = updater.translate((0, -travel / 2, track_thickness + sensor_height / 2 + clearance * 2))
 updater_rod_center_z += track_thickness + sensor_height / 2 + clearance * 2
-#updater = updater.translate((peg_separation / 2, travel / 2, 0))  # move to check it fits between two pegs
-#updater = updater.translate((peg_separation, travel, 0))  # move to next peg
 updater.label = "updater"
-parts.append(updater)
 
 updater_sleeve = Box(updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness * 2)\
     - Box(updater_rod_thickness + clearance * 2, updater_rod_thickness, updater_rod_thickness + clearance * 2)
@@ -204,6 +208,10 @@ carriage_handle = Box(peg_separation / 2, temp_track_offset * 2 + updater_rod_th
     .translate((0, -temp_track_offset / 2, updater_rod_thickness * 4.5))
 carriage = carriage_handle + updater_sleeve + edge_slider1 + edge_slider2
 carriage.label = "carriage"
+
+carriage = carriage.translate((updater_x, 0, 0))  # carriage moves with the updater 
+updater = updater.translate((updater_x, updater_y, 0))
+parts.append(updater)
 parts.append(carriage)
 
 if True:  # track test
