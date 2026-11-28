@@ -55,7 +55,7 @@ else:
     min_thickness = 2  # nothing should be thinner than this
 
 peg_height_factor = 1
-peg_separation_factor = 0.85
+peg_separation_factor = 1
 num_pegs = 3
 peg_values = [0] * num_pegs
 peg_values[1] = 1
@@ -65,7 +65,7 @@ peg_foot_radius = 3
 track_thickness = 6
 sensor_clearance = clearance * 3
 updater_rod_thickness = 7
-temp_track_offset = travel * 4
+temp_track_offset = travel * 6
 
 # implications
 rack_pitch = travel / rack_teeth
@@ -74,11 +74,12 @@ rack_movement = rack_teeth  # how many teeth to move along?
 axle_hole_radius = axle_radius + clearance
 peg_radius = travel / 2 - clearance
 peg_height = peg_radius * peg_height_factor
+sensor_diag = travel * 2
 sensor_height = peg_height + updater_rod_thickness + sensor_clearance
+actuator_diag = travel * 3
 slot_width = peg_foot_radius * 2 + clearance * 2
 slot_length = travel * 2
-track_width = travel * 3
-sensor_diag = travel * 2
+track_width = travel * 5
 peg_separation = sensor_diag * peg_separation_factor
 
 pinion = SpurGear(number_of_teeth=pinion_teeth, module=module, height=rod_thickness, backlash=clearance / 2)
@@ -174,12 +175,19 @@ sensor = Box(sensor_diag / math.sqrt(2), sensor_diag / math.sqrt(2), sensor_heig
 updater_rod_center_z = sensor_height / 2 - updater_rod_thickness / 2
 updater_rod = Box(updater_rod_thickness, travel * 3 + track_width + temp_track_offset, updater_rod_thickness)\
     .translate((0, -track_width / 2 - travel / 2, updater_rod_center_z))
-actuator = Box(sensor_diag / math.sqrt(2), sensor_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))
-updater = sensor + updater_rod
+actuator1 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
+    - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, actuator_diag / 4, 0))
+actuator1 = actuator1.translate((0, (-temp_track_offset) + travel * 2 , 0))
+actuator2 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
+    - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, -actuator_diag / 4, 0))
+actuator2 = actuator2.translate((0, (-temp_track_offset) - travel * 2, 0))
+# TODO: hollow out actuators
+updater = sensor + updater_rod + actuator1 + actuator2
 updater = updater.translate((0, -travel / 2, track_thickness + sensor_height / 2 + clearance * 2))
 updater_rod_center_z += track_thickness + sensor_height / 2 + clearance * 2
 #updater = updater.translate((peg_separation / 2, travel / 2, 0))  # move to check it fits between two pegs
 #updater = updater.translate((peg_separation, travel, 0))  # move to next peg
+updater.label = "updater"
 parts.append(updater)
 
 updater_sleeve = Box(updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness * 2)\
