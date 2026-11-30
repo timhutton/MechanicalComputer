@@ -139,12 +139,15 @@ track_sketch = Rectangle(peg_separation * (num_pegs + 1), temp_track_offset) - \
     SlotOverall(width = slot_length + slot_width, height = slot_width, rotation=90)
 track1 = extrude(track_sketch, track_thickness)
 track2 = track1.translate((0, -temp_track_offset, 0))
+track_foot = Box(travel, travel, travel)
+track_foot -= Box(travel - 4, travel - 4, travel)
 track_feet = GridLocations(temp_track_offset + travel, temp_track_offset * 1.5, 2, 2)\
-      * Box(travel, travel, travel).translate((0, -temp_track_offset / 2, -travel / 2 ))
+      * track_foot.translate((0, -temp_track_offset / 2, -travel / 2 ))
 track = track1 + track2 + track_feet
 track.label = "track"
 
 parts = [track]
+track_parts = [track]
 
 for peg_idx in range(num_pegs):
     peg_head = Cylinder(peg_radius, peg_height)
@@ -165,12 +168,14 @@ for peg_idx in range(num_pegs):
         0))
     temp_peg.label = f"temp_peg.{peg_idx:03d}"
     parts.append(temp_peg)
+    track_parts.append(temp_peg)
     peg = peg.translate(\
         (0,\
         -slot_length / 2 + slot_length * peg_values[peg_idx],\
         0))
     peg.label = f"peg.{peg_idx:03d}"
     parts.append(peg)
+    track_parts.append(peg)
 
 updater_x = 0
 updater_y = 0
@@ -216,10 +221,16 @@ updater = updater.translate((updater_x, updater_y, 0))
 parts.append(updater)
 parts.append(carriage)
 
+carriage_parts = [carriage, updater]
+
 if True:  # track test
     check_proximity(parts, tolerance=clearance)
     check_connected(parts)
     random_colors(parts)
+    whole_track = reduce(lambda a, b: a + b, track_parts)
+    whole_carriage = reduce(lambda a, b: a + b, carriage_parts)
+    export_stl(whole_track, f"track_test_{prototype_label}.stl")
+    export_stl(whole_carriage, f"carriage_test_{prototype_label}.stl")
     show(parts)
 else:  # rack and pinion test
     group = AnimationGroup(
