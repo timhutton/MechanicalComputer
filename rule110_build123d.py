@@ -139,11 +139,12 @@ track_sketch = Rectangle(peg_separation * (num_pegs + 1), temp_track_offset) - \
     SlotOverall(width = slot_length + slot_width, height = slot_width, rotation=90)
 track1 = extrude(track_sketch, track_thickness)
 track2 = track1.translate((0, -temp_track_offset, 0))
-track_foot = Box(travel, travel, travel)
-track_foot -= Box(travel - 4, travel - 4, travel)
-track_feet = GridLocations(temp_track_offset + travel, temp_track_offset * 1.5, 2, 2)\
-      * track_foot.translate((0, -temp_track_offset / 2, -travel / 2 ))
-track = track1# + track2 + track_feet
+track_foot = Box(updater_rod_thickness, updater_rod_thickness, updater_rod_thickness)
+#track_foot -= Box(updater_rod_thickness - 4, updater_rod_thickness - 4, updater_rod_thickness)
+track_feet = GridLocations(travel * 3.5, travel * 4, 2, 2)\
+      * track_foot.translate((0, 0, -updater_rod_thickness / 2 ))
+#track = track1 + track2 + track_feet
+track = track1 + track_feet
 track.label = "track"
 
 parts = [track]
