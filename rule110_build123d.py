@@ -184,18 +184,21 @@ updater_y = 0
 #updater_x = peg_separation  # move to next peg
 #updater_y = travel
 
-sensor = Box(sensor_diag / math.sqrt(2), sensor_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))
-# TODO: hollow out sensor
+sensor = Box(sensor_diag / math.sqrt(2), sensor_diag / math.sqrt(2), sensor_height)
+sensor -= Box(sensor_diag / math.sqrt(2) - 4, sensor_diag / math.sqrt(2) - 4, sensor_height)\
+    .translate((0, 0, -2))
+sensor = sensor.rotate(Axis.Z, 45)
 updater_rod_center_z = sensor_height / 2 - updater_rod_thickness / 2
 updater_rod = Box(updater_rod_thickness, travel * 3 + track_width + temp_track_offset, updater_rod_thickness)\
     .translate((0, -track_width / 2 - travel / 2, updater_rod_center_z))
 actuator1 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
     - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, actuator_diag / 4, 0))
+actuator1 -= offset(actuator1, amount=-2).translate((0, 0, -2))
 actuator1 = actuator1.translate((0, (-temp_track_offset) + travel * 2 , 0))
 actuator2 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
     - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, -actuator_diag / 4, 0))
+actuator2 -= offset(actuator2, amount=-2).translate((0, 0, -2))
 actuator2 = actuator2.translate((0, (-temp_track_offset) - travel * 2, 0))
-# TODO: hollow out actuators
 updater = sensor + updater_rod + actuator1 + actuator2
 updater = updater.translate((0, -travel / 2, track_thickness + sensor_height / 2 + clearance * 2))
 updater_rod_center_z += track_thickness + sensor_height / 2 + clearance * 2
@@ -231,7 +234,7 @@ if True:  # track test
     whole_carriage = reduce(lambda a, b: a + b, carriage_parts)
     export_stl(whole_track, f"track_test_{prototype_label}.stl")
     export_stl(whole_carriage, f"carriage_test_{prototype_label}.stl")
-    show(parts)
+    show(carriage_parts)
 else:  # rack and pinion test
     group = AnimationGroup(
         children={"rack": rack_part,
