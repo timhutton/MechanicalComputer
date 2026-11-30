@@ -62,9 +62,9 @@ peg_values[0] = 1
 temp_peg_values = [1] * num_pegs
 temp_peg_values[0] = 0.25
 peg_foot_radius = 3
-track_thickness = 6
+track_thickness = 4
 sensor_clearance = clearance * 3
-updater_rod_thickness = 7
+updater_rod_thickness = 5
 temp_track_offset = travel * 6
 
 # implications
@@ -189,12 +189,18 @@ sensor -= Box(sensor_diag / math.sqrt(2) - 4, sensor_diag / math.sqrt(2) - 4, se
     .translate((0, 0, -2))
 sensor = sensor.rotate(Axis.Z, 45)
 updater_rod_center_z = sensor_height / 2 - updater_rod_thickness / 2
-updater_rod = Box(updater_rod_thickness, travel * 3 + track_width, # + temp_track_offset, \
+updater_rod = Box(updater_rod_thickness,
+                  #travel * 3 + track_width + temp_track_offset, \
+                  travel * 3 + track_width,\
                    updater_rod_thickness)\
     .translate((0, \
                 #-track_width / 2 - travel / 2, \
                 0, \
                 updater_rod_center_z))
+updater_rod += Box( updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness)\
+    .translate((0, travel * 2 - clearance, updater_rod_center_z))
+updater_rod += Box( updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness)\
+    .translate((0, -travel * 2 + clearance, updater_rod_center_z))
 actuator1 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
     - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, actuator_diag / 4, 0))
 actuator1 -= offset(actuator1, amount=-2).translate((0, 0, -2))
