@@ -28,7 +28,7 @@ def random_colors(parts):
 
 
 # design parameters
-prototype_label = "B"
+prototype_label = "C"
 if prototype_label == "A":
     travel = 30  # mm distance the sensors move between 0 and 1
     rod_thickness = 6  # mm
@@ -56,11 +56,11 @@ else:
 
 peg_height_factor = 1
 peg_separation_factor = 1
-num_pegs = 3
+num_pegs = 1
 peg_values = [0] * num_pegs
-peg_values[1] = 1
+peg_values[0] = 1
 temp_peg_values = [1] * num_pegs
-temp_peg_values[1] = 0.25
+temp_peg_values[0] = 0.25
 peg_foot_radius = 3
 track_thickness = 6
 sensor_clearance = clearance * 3
@@ -143,7 +143,7 @@ track_foot = Box(travel, travel, travel)
 track_foot -= Box(travel - 4, travel - 4, travel)
 track_feet = GridLocations(temp_track_offset + travel, temp_track_offset * 1.5, 2, 2)\
       * track_foot.translate((0, -temp_track_offset / 2, -travel / 2 ))
-track = track1 + track2 + track_feet
+track = track1# + track2 + track_feet
 track.label = "track"
 
 parts = [track]
@@ -167,8 +167,8 @@ for peg_idx in range(num_pegs):
         -slot_length / 2 + slot_length * temp_peg_values[peg_idx],\
         0))
     temp_peg.label = f"temp_peg.{peg_idx:03d}"
-    parts.append(temp_peg)
-    track_parts.append(temp_peg)
+    #parts.append(temp_peg)
+    #track_parts.append(temp_peg)
     peg = peg.translate(\
         (0,\
         -slot_length / 2 + slot_length * peg_values[peg_idx],\
@@ -189,8 +189,12 @@ sensor -= Box(sensor_diag / math.sqrt(2) - 4, sensor_diag / math.sqrt(2) - 4, se
     .translate((0, 0, -2))
 sensor = sensor.rotate(Axis.Z, 45)
 updater_rod_center_z = sensor_height / 2 - updater_rod_thickness / 2
-updater_rod = Box(updater_rod_thickness, travel * 3 + track_width + temp_track_offset, updater_rod_thickness)\
-    .translate((0, -track_width / 2 - travel / 2, updater_rod_center_z))
+updater_rod = Box(updater_rod_thickness, travel * 3 + track_width, # + temp_track_offset, \
+                   updater_rod_thickness)\
+    .translate((0, \
+                #-track_width / 2 - travel / 2, \
+                0, \
+                updater_rod_center_z))
 actuator1 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
     - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, actuator_diag / 4, 0))
 actuator1 -= offset(actuator1, amount=-2).translate((0, 0, -2))
@@ -199,7 +203,7 @@ actuator2 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sens
     - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, -actuator_diag / 4, 0))
 actuator2 -= offset(actuator2, amount=-2).translate((0, 0, -2))
 actuator2 = actuator2.translate((0, (-temp_track_offset) - travel * 2, 0))
-updater = sensor + updater_rod + actuator1 + actuator2
+updater = sensor + updater_rod# + actuator1 + actuator2
 updater = updater.translate((0, -travel / 2, track_thickness + sensor_height / 2 + clearance * 2))
 updater_rod_center_z += track_thickness + sensor_height / 2 + clearance * 2
 updater.label = "updater"
@@ -208,15 +212,24 @@ updater_sleeve = Box(updater_rod_thickness * 2, updater_rod_thickness, updater_r
     - Box(updater_rod_thickness + clearance * 2, updater_rod_thickness, updater_rod_thickness + clearance * 2)
 updater_sleeve = updater_sleeve.translate((updater.center().X, -temp_track_offset / 2, updater_rod_center_z))
 edge_slider1 = Box(peg_separation, updater_rod_thickness * 2, updater_rod_thickness * 4 + track_thickness)
-edge_slider2 = edge_slider1.translate((0, -1.5 * temp_track_offset, track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3))
+edge_slider2 = edge_slider1.translate((0, \
+                                       #-1.5 * temp_track_offset, \
+                                       -0.5 * temp_track_offset, \
+                                        track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3))
 edge_slider1 = edge_slider1.translate((0, temp_track_offset / 2, track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3))
 edge_slider1 -= offset(track, amount=clearance)
 edge_slider2 -= offset(track, amount=clearance)
 edge_slider1 -= offset(updater, amount=clearance)
 edge_slider2 -= offset(updater, amount=clearance)
-carriage_handle = Box(peg_separation / 2, temp_track_offset * 2 + updater_rod_thickness * 2, updater_rod_thickness)\
-    .translate((0, -temp_track_offset / 2, updater_rod_thickness * 4.5))
-carriage = carriage_handle + updater_sleeve + edge_slider1 + edge_slider2
+carriage_handle = Box(peg_separation / 2, \
+                      #temp_track_offset * 2 + updater_rod_thickness * 2, \
+                      temp_track_offset + updater_rod_thickness * 2, \
+                      updater_rod_thickness)\
+    .translate((0, \
+                #-temp_track_offset / 2, \
+                0, \
+                updater_rod_thickness * 4.5))
+carriage = carriage_handle + edge_slider1 + edge_slider2  # + updater_sleeve
 carriage.label = "carriage"
 
 carriage = carriage.translate((updater_x, 0, 0))  # carriage moves with the updater 
@@ -259,7 +272,7 @@ check_connected(group.children)
 whole = reduce(lambda a, b: a + b, group.children)
 export_stl(whole, f"rack_pinion_test_{prototype_label}.stl")
 
-if False:
+if True:
     show(parts)
 else:
     show(group)
