@@ -226,38 +226,40 @@ parts.append(carriage)
 
 carriage_parts = [carriage, updater]
 
-if True:  # track test
-    check_proximity(parts, tolerance=clearance)
-    check_connected(parts)
-    random_colors(parts)
-    whole_track = reduce(lambda a, b: a + b, track_parts)
-    whole_carriage = reduce(lambda a, b: a + b, carriage_parts)
-    export_stl(whole_track, f"track_test_{prototype_label}.stl")
-    export_stl(whole_carriage, f"carriage_test_{prototype_label}.stl")
-    show(carriage_parts)
-else:  # rack and pinion test
-    group = AnimationGroup(
-        children={"rack": rack_part,
-                "pinion": pinion_part,
-                "support": support},
-        label="assembly"
-    )
+check_proximity(parts, tolerance=clearance)
+check_connected(parts)
+random_colors(parts)
+whole_track = reduce(lambda a, b: a + b, track_parts)
+whole_carriage = reduce(lambda a, b: a + b, carriage_parts)
+export_stl(whole_track, f"track_test_{prototype_label}.stl")
+export_stl(whole_carriage, f"carriage_test_{prototype_label}.stl")
+
+group = AnimationGroup(
+    children={"rack": rack_part,
+            "pinion": pinion_part,
+            "support": support},
+    label="assembly"
+)
+show(group)
+
+steps = 60
+time_track = np.linspace(0, 5, steps + 1)
+y_positions = np.linspace(0, travel, steps + 1)
+pinion_rotation = -360 * rack_movement / pinion_teeth
+rotation_track = np.linspace(0, pinion_rotation, steps + 1)
+
+animation = Animation()
+animation.add_track("/assembly/rack", "ty", time_track, normalize_track(y_positions))
+animation.add_track("/assembly/pinion", "rz", time_track, normalize_track(rotation_track))
+animation.animate(speed=1)
+
+# check tolerances and export to STL
+check_proximity(group.children, tolerance=clearance)
+check_connected(group.children)
+whole = reduce(lambda a, b: a + b, group.children)
+export_stl(whole, f"rack_pinion_test_{prototype_label}.stl")
+
+if False:
+    show(parts)
+else:
     show(group)
-
-    steps = 60
-    time_track = np.linspace(0, 5, steps + 1)
-    y_positions = np.linspace(0, travel, steps + 1)
-    pinion_rotation = -360 * rack_movement / pinion_teeth
-    rotation_track = np.linspace(0, pinion_rotation, steps + 1)
-
-    animation = Animation()
-    animation.add_track("/assembly/rack", "ty", time_track, normalize_track(y_positions))
-    animation.add_track("/assembly/pinion", "rz", time_track, normalize_track(rotation_track))
-    animation.animate(speed=1)
-
-    # check tolerances and export to STL
-    parts = group.children
-    check_proximity(parts, tolerance=clearance)
-    check_connected(parts)
-    whole = reduce(lambda a, b: a + b, parts)
-    export_stl(whole, f"rack_pinion_test_{prototype_label}.stl")
