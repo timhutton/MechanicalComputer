@@ -241,8 +241,12 @@ edge_slider2 -= offset(track, amount=clearance)
 carriage_handle = Box(peg_separation / 2, \
                       #temp_track_offset * 2 + updater_rod_thickness * 2, \
                       temp_track_offset + updater_rod_thickness * 2, \
-                      updater_rod_thickness)\
-    .translate((0, \
+                      updater_rod_thickness)
+carriage_handle += Box(peg_separation * 2, \
+                      #temp_track_offset * 2 + updater_rod_thickness * 2, \
+                      updater_rod_thickness * 2, \
+                      updater_rod_thickness)
+carriage_handle = carriage_handle.translate((0, \
                 #-temp_track_offset / 2, \
                 0, \
                 updater_rod_thickness * 3 + clearance * 2))
