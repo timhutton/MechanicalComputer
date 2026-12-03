@@ -259,7 +259,8 @@ updater = updater.translate((updater_x, updater_y, 0))
 #parts.append(updater)
 parts.append(carriage)
 
-carriage_parts = [carriage, updater]
+#carriage_parts = [carriage, updater]
+carriage_parts = [carriage]
 
 check_proximity(parts, tolerance=clearance)
 check_connected(parts)
@@ -275,18 +276,12 @@ group = AnimationGroup(
             "support": support},
     label="assembly"
 )
-show(group)
 
 steps = 60
 time_track = np.linspace(0, 5, steps + 1)
 y_positions = np.linspace(0, travel, steps + 1)
 pinion_rotation = -360 * rack_movement / pinion_teeth
 rotation_track = np.linspace(0, pinion_rotation, steps + 1)
-
-animation = Animation()
-animation.add_track("/assembly/rack", "ty", time_track, normalize_track(y_positions))
-animation.add_track("/assembly/pinion", "rz", time_track, normalize_track(rotation_track))
-animation.animate(speed=1)
 
 # check tolerances and export to STL
 check_proximity(group.children, tolerance=clearance)
@@ -298,3 +293,7 @@ if True:
     show(parts)
 else:
     show(group)
+    animation = Animation()
+    animation.add_track("/assembly/rack", "ty", time_track, normalize_track(y_positions))
+    animation.add_track("/assembly/pinion", "rz", time_track, normalize_track(rotation_track))
+    animation.animate(speed=1)
