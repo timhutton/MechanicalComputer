@@ -58,7 +58,7 @@ peg_height_factor = 1
 peg_separation_factor = 1
 num_pegs = 1
 peg_values = [0] * num_pegs
-peg_values[0] = 0.9
+peg_values[0] = 0
 temp_peg_values = [1] * num_pegs
 temp_peg_values[0] = 0.25
 peg_foot_radius = 3
@@ -228,7 +228,7 @@ updater_sleeve = Box(updater_rod_thickness * 2, updater_rod_thickness, updater_r
     - Box(updater_rod_thickness + clearance * 2, updater_rod_thickness, updater_rod_thickness + clearance * 2)
 updater_sleeve = updater_sleeve.translate((updater.center().X, -temp_track_offset / 2, updater_rod_center_z))
 
-edge_slider1 = Box(peg_separation, updater_rod_thickness * 2, updater_rod_thickness * 3 + track_thickness)
+edge_slider1 = Box(peg_separation * 2, updater_rod_thickness * 2, updater_rod_thickness * 3 + track_thickness)
 edge_slider2 = edge_slider1.translate((0, \
                                        #-1.5 * temp_track_offset, \
                                        -0.5 * temp_track_offset, \
@@ -252,7 +252,7 @@ carriage_handle = carriage_handle.translate((0, \
                 updater_rod_thickness * 3 + clearance * 2))
 #carriage = carriage_handle + edge_slider1 + edge_slider2  # + updater_sleeve
 carriage = carriage_handle + edge_slider1 + edge_slider2 + actuator + corrector1 + corrector2
-carriage = carriage.translate((peg_separation - travel / 2, 0, 0))
+carriage = carriage.translate((-peg_separation, 0, 0))
 carriage.label = "carriage"
 
 carriage = carriage.translate((updater_x, 0, 0))  # carriage moves with the updater 
