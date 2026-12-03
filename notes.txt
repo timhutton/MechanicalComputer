@@ -1,3 +1,7 @@
 Test print 1. Sent 2026-11-30 to lunia3d.co.uk for MJF printing.
 Commit id: 385814fceafffa1aedbac8829826e436ad5ee9a4
 Files: rack_pinion_test_A.stl (+B +c) carriage_test_C.stl track_test_C.stl
+
+Test print 2. Not yet sent. Just a cariage with a fixed actuator, designed to work with previous track.
+Commit id: 844adad9168d952c44915bc5c1d1414bf81d47d2
+Files: carriage_test_C.stl
