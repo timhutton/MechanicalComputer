@@ -233,7 +233,7 @@ edge_slider2 = edge_slider1.translate((0, \
                                        #-1.5 * temp_track_offset, \
                                        -0.5 * temp_track_offset, \
                                         track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3 - updater_rod_thickness / 2))
-edge_slider1 = edge_slider1.translate((0, temp_track_offset / 2, track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3))
+edge_slider1 = edge_slider1.translate((0, temp_track_offset / 2, track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3 - updater_rod_thickness / 2))
 edge_slider1 -= offset(track, amount=clearance)
 edge_slider2 -= offset(track, amount=clearance)
 #edge_slider1 -= offset(updater, amount=clearance)
