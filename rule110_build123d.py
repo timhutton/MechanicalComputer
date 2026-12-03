@@ -238,7 +238,7 @@ edge_slider1 -= offset(track, amount=clearance)
 edge_slider2 -= offset(track, amount=clearance)
 #edge_slider1 -= offset(updater, amount=clearance)
 #edge_slider2 -= offset(updater, amount=clearance)
-carriage_handle = Box(peg_separation / 2, \
+carriage_handle = Box(updater_rod_thickness * 2, \
                       #temp_track_offset * 2 + updater_rod_thickness * 2, \
                       temp_track_offset + updater_rod_thickness * 2, \
                       updater_rod_thickness)
