@@ -1,10 +1,38 @@
-from bd_animation import AnimationGroup, normalize_track
-from build123d import *
+# things that come with Blender:
+import bpy
 from functools import reduce
+import importlib
 from itertools import combinations
 import math
-from ocp_vscode import Animation, show
+import subprocess
+import sys
+
+# things that need to be installed into Blender's Python using e.g.
+# Run https://github.com/luigipacheco/blenderpipinstaller
+# (with Blender 5.3 on Windows I couldn't get any other install method to work)
+# and install:
+# 1) build123d
+# 2) git+https://github.com/GarryBGoode/py_gearworks
+# (and need to run Blender in administrator mode)
+from build123d import *
 from py_gearworks import *
+
+
+def part_to_blender(part, tolerance):
+    """Convert a Build123d Part to a Blender object."""
+    raw_verts, triangles = part.tessellate(tolerance=tolerance)
+    verts = [(v.X, v.Y, v.Z) for v in raw_verts]
+    part_name = part.label or "part"
+    mesh_data = bpy.data.meshes.new(part_name + "_mesh")
+    mesh_data.from_pydata(verts, [], triangles)
+    mesh_data.update()
+    obj = bpy.data.objects.new(part_name, mesh_data)
+    bpy.context.collection.objects.link(obj)
+    new_material = bpy.data.materials.new(part_name + "_material")
+    new_material.diffuse_color = (*np.random.random(3) / 2 + 0.5, 1)
+    obj.data.materials.append(new_material)
+    obj.active_material_index = len(obj.data.materials) - 1
+    return obj
 
 
 def check_proximity(parts, tolerance):
@@ -19,12 +47,6 @@ def check_connected(parts):
     for part in parts:
         if not len(part.solids()) == 1:
             print(f"WARNING: Disconnected/empty part: {part.label or part}")
-
-
-def random_colors(parts):
-    """Give each part a random color."""
-    for part in parts:
-        part.color = Color(*(np.random.random(3) / 2 + 0.5))
 
 
 # design parameters
@@ -69,7 +91,7 @@ temp_track_offset = travel * 6
 
 # implications
 rack_pitch = travel / rack_teeth
-module = rack_pitch / PI
+module = rack_pitch / math.pi
 rack_movement = rack_teeth  # how many teeth to move along?
 axle_hole_radius = axle_radius + clearance
 peg_radius = travel / 2 - clearance
@@ -122,7 +144,7 @@ sleeve_sketch = Plane.XZ * Rectangle(rod_thickness * 2, rod_thickness * 2)
 sleeve_sketch -= offset(sleeve_sketch, amount=-(rod_thickness / 2 - clearance))
 sleeve1 = extrude(sleeve_sketch, amount = rod_thickness)
 sleeve1.location = Pos(rack_end1.center())
-sleeve2 = sleeve1.located(Pos(rack_end2.center() + 
+sleeve2 = sleeve1.located(Pos(rack_end2.center() +
                               (0, travel + rod_thickness, 0)))
 
 # make a back piece to join the sleeves to the axle
@@ -181,7 +203,7 @@ for peg_idx in range(num_pegs):
 updater_x = 0
 updater_y = 0
 #updater_x = peg_separation / 2  # move to check it fits between two pegs
-#updater_y = travel / 2 
+#updater_y = travel / 2
 #updater_x = peg_separation  # move to next peg
 #updater_y = travel
 
@@ -255,7 +277,7 @@ carriage = carriage_handle + edge_slider1 + edge_slider2 + actuator + corrector1
 carriage = carriage.translate((-peg_separation, 0, 0))
 carriage.label = "carriage"
 
-carriage = carriage.translate((updater_x, 0, 0))  # carriage moves with the updater 
+carriage = carriage.translate((updater_x, 0, 0))  # carriage moves with the updater
 updater = updater.translate((updater_x, updater_y, 0))
 #parts.append(updater)
 parts.append(carriage)
@@ -265,34 +287,36 @@ carriage_parts = [carriage]
 
 check_proximity(parts, tolerance=clearance)
 check_connected(parts)
-random_colors(parts)
 whole_track = reduce(lambda a, b: a + b, track_parts)
 whole_carriage = reduce(lambda a, b: a + b, carriage_parts)
 export_stl(whole_track, f"track_test_{prototype_label}.stl")
 export_stl(whole_carriage, f"carriage_test_{prototype_label}.stl")
 
-group = AnimationGroup(
-    children={"rack": rack_part,
-            "pinion": pinion_part,
-            "support": support},
-    label="assembly"
-)
-
-steps = 60
-time_track = np.linspace(0, 5, steps + 1)
-y_positions = np.linspace(0, travel, steps + 1)
-pinion_rotation = -360 * rack_movement / pinion_teeth
-rotation_track = np.linspace(0, pinion_rotation, steps + 1)
-
-# check tolerances and export to STL
-check_proximity(group.children, tolerance=clearance)
-check_connected(group.children)
-whole = reduce(lambda a, b: a + b, group.children)
-export_stl(whole, f"rack_pinion_test_{prototype_label}.stl")
 
 if True:
-    show(parts)
+    #show(parts)
+    for part in parts:
+        part_to_blender(part, tolerance=clearance)  # TODO: tolerance parameter doesn't seem to work
 else:
+    group = AnimationGroup(
+        children={"rack": rack_part,
+                "pinion": pinion_part,
+                "support": support},
+        label="assembly"
+    )
+
+    steps = 60
+    time_track = np.linspace(0, 5, steps + 1)
+    y_positions = np.linspace(0, travel, steps + 1)
+    pinion_rotation = -360 * rack_movement / pinion_teeth
+    rotation_track = np.linspace(0, pinion_rotation, steps + 1)
+
+    # check tolerances and export to STL
+    check_proximity(group.children, tolerance=clearance)
+    check_connected(group.children)
+    whole = reduce(lambda a, b: a + b, group.children)
+    export_stl(whole, f"rack_pinion_test_{prototype_label}.stl")
+
     show(group)
     animation = Animation()
     animation.add_track("/assembly/rack", "ty", time_track, normalize_track(y_positions))
