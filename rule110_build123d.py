@@ -1,38 +1,15 @@
-# things that come with Blender:
 import bpy
+from build123d import *
 from functools import reduce
 import importlib
 from itertools import combinations
 import math
+from py_gearworks import *
 import subprocess
 import sys
 
-# things that need to be installed into Blender's Python using e.g.
-# Run https://github.com/luigipacheco/blenderpipinstaller
-# (with Blender 5.3 on Windows I couldn't get any other install method to work)
-# and install:
-# 1) build123d
-# 2) git+https://github.com/GarryBGoode/py_gearworks
-# (and need to run Blender in administrator mode)
-from build123d import *
-from py_gearworks import *
-
-
-def part_to_blender(part, tolerance):
-    """Convert a Build123d Part to a Blender object."""
-    raw_verts, triangles = part.tessellate(tolerance=tolerance)
-    verts = [(v.X, v.Y, v.Z) for v in raw_verts]
-    part_name = part.label or "part"
-    mesh_data = bpy.data.meshes.new(part_name + "_mesh")
-    mesh_data.from_pydata(verts, [], triangles)
-    mesh_data.update()
-    obj = bpy.data.objects.new(part_name, mesh_data)
-    bpy.context.collection.objects.link(obj)
-    new_material = bpy.data.materials.new(part_name + "_material")
-    new_material.diffuse_color = (*np.random.random(3) / 2 + 0.5, 1)
-    obj.data.materials.append(new_material)
-    obj.active_material_index = len(obj.data.materials) - 1
-    return obj
+# Install the Blender add-on from https://github.com/timhutton/build123d_blender before running this script.
+from bl_ext.user_default.build123d_blender import *
 
 
 def check_proximity(parts, tolerance):
@@ -296,7 +273,7 @@ export_stl(whole_carriage, f"carriage_test_{prototype_label}.stl")
 if True:
     #show(parts)
     for part in parts:
-        part_to_blender(part, tolerance=clearance)  # TODO: tolerance parameter doesn't seem to work
+        add_part_to_scene(part, tolerance=clearance)
 else:
     group = AnimationGroup(
         children={"rack": rack_part,
