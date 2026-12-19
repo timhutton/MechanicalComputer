@@ -271,9 +271,14 @@ export_stl(whole_carriage, f"carriage_test_{prototype_label}.stl")
 
 
 if True:
-    #show(parts)
+    delete_all_generated_objects()
     for part in parts:
         add_part_to_scene(part, tolerance=clearance)
+    num_frames = 100
+    for frame in range(num_frames):
+        carriage.position += (0.6, 0, 0)
+        move_part_in_scene(carriage, frame=frame)
+    set_frame_range(0, num_frames-1)
 else:
     group = AnimationGroup(
         children={"rack": rack_part,
