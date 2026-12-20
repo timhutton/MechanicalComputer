@@ -57,7 +57,7 @@ peg_height_factor = 1
 peg_separation_factor = 1
 num_pegs = 1
 peg_values = [0] * num_pegs
-peg_values[0] = 0
+peg_values[0] = 1
 temp_peg_values = [1] * num_pegs
 temp_peg_values[0] = 0.25
 peg_foot_radius = 3
@@ -68,7 +68,7 @@ temp_track_offset = travel * 6
 
 # implications
 rack_pitch = travel / rack_teeth
-module = rack_pitch / math.pi
+module = rack_pitch / PI
 rack_movement = rack_teeth  # how many teeth to move along?
 axle_hole_radius = axle_radius + clearance
 peg_radius = travel / 2 - clearance
@@ -177,130 +177,141 @@ for peg_idx in range(num_pegs):
     parts.append(peg)
     track_parts.append(peg)
 
-updater_x = 0
-updater_y = 0
-#updater_x = peg_separation / 2  # move to check it fits between two pegs
-#updater_y = travel / 2
-#updater_x = peg_separation  # move to next peg
-#updater_y = travel
 
-sensor = Box(sensor_diag / math.sqrt(2), sensor_diag / math.sqrt(2), sensor_height)
-sensor -= Box(sensor_diag / math.sqrt(2) - 4, sensor_diag / math.sqrt(2) - 4, sensor_height)\
-    .translate((0, 0, -2))
-sensor = sensor.rotate(Axis.Z, 45)
-updater_rod_center_z = sensor_height / 2 - updater_rod_thickness / 2
-updater_rod = Box(updater_rod_thickness,
-                  #travel * 3 + track_width + temp_track_offset, \
-                  travel * 3 + track_width,\
-                   updater_rod_thickness)\
-    .translate((0, \
-                #-track_width / 2 - travel / 2, \
-                0, \
-                updater_rod_center_z))
-updater_rod += Box( updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness)\
-    .translate((0, travel * 2 - clearance, updater_rod_center_z))
-updater_rod += Box( updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness)\
-    .translate((0, -travel * 2 + clearance, updater_rod_center_z))
-actuator1 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
-    - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, actuator_diag / 4, 0))
-actuator1 -= offset(actuator1, amount=-2).translate((0, 0, -2))
-actuator1 = actuator1.translate((0, (-temp_track_offset) + travel * 2 , 0))
-actuator2 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
-    - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, -actuator_diag / 4, 0))
-actuator2 -= offset(actuator2, amount=-2).translate((0, 0, -2))
-actuator2 = actuator2.translate((0, (-temp_track_offset) - travel * 2, 0))
-actuator = actuator1 + actuator2
-sensor_z = track_thickness + sensor_height / 2 + clearance * 2
-actuator = actuator.translate((0, travel * 5.5, sensor_z))
+def get_actuator():
+    updater_x = 0
+    updater_y = 0
+    #updater_x = peg_separation / 2  # move to check it fits between two pegs
+    #updater_y = travel / 2
+    #updater_x = peg_separation  # move to next peg
+    #updater_y = travel
 
-corrector = Box(travel / math.sqrt(2), travel / math.sqrt(2), sensor_height, rotation=(0, 0, 45))
-corrector1 = corrector.translate((peg_separation, 0, sensor_z))
-corrector2 = corrector.translate((-peg_separation, 0, sensor_z))
+    updater_rod_center_z = sensor_height / 2 - updater_rod_thickness / 2
+    updater_rod = Box(updater_rod_thickness,
+                      travel * 3 + track_width,\
+                       updater_rod_thickness)\
+        .translate((0, \
+                    0, \
+                    updater_rod_center_z))
+    updater_rod += Box( updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness)\
+        .translate((0, travel * 2 - clearance, updater_rod_center_z))
+    updater_rod += Box( updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness)\
+        .translate((0, -travel * 2 + clearance, updater_rod_center_z))
+    actuator1 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
+        - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, actuator_diag / 4, 0))
+    actuator1 -= offset(actuator1, amount=-2).translate((0, 0, -2))
+    actuator1 = actuator1.translate((0, (-temp_track_offset) + travel * 2 , 0))
+    actuator2 = Box(actuator_diag / math.sqrt(2), actuator_diag / math.sqrt(2), sensor_height, rotation=(0, 0, 45))\
+        - Box(actuator_diag, actuator_diag / 2, sensor_height).translate((0, -actuator_diag / 4, 0))
+    actuator2 -= offset(actuator2, amount=-2).translate((0, 0, -2))
+    actuator2 = actuator2.translate((0, (-temp_track_offset) - travel * 2, 0))
+    actuator = actuator1 + actuator2
+    sensor_z = track_thickness + sensor_height / 2 + clearance * 2
+    actuator = actuator.translate((0, travel * 5.5, sensor_z))
 
-#updater = sensor + updater_rod + actuator
-updater = sensor + updater_rod
-updater = updater.translate((0, -travel / 2, sensor_z))
-updater_rod_center_z += sensor_z
-updater.label = "updater"
+    corrector = Box(travel / math.sqrt(2), travel / math.sqrt(2), sensor_height, rotation=(0, 0, 45))
+    corrector1 = corrector.translate((peg_separation, 0, sensor_z))
+    corrector2 = corrector.translate((-peg_separation, 0, sensor_z))
 
-updater_sleeve = Box(updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness * 2)\
-    - Box(updater_rod_thickness + clearance * 2, updater_rod_thickness, updater_rod_thickness + clearance * 2)
-updater_sleeve = updater_sleeve.translate((updater.center().X, -temp_track_offset / 2, updater_rod_center_z))
+    edge_slider1 = Box(peg_separation * 2, updater_rod_thickness * 2, updater_rod_thickness * 3 + track_thickness)
+    edge_slider2 = edge_slider1.translate((0, \
+                                           -0.5 * temp_track_offset, \
+                                            track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3 - updater_rod_thickness / 2))
+    edge_slider1 = edge_slider1.translate((0, temp_track_offset / 2, track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3 - updater_rod_thickness / 2))
+    edge_slider1 -= offset(track, amount=clearance)
+    edge_slider2 -= offset(track, amount=clearance)
+    carriage_handle = Box(updater_rod_thickness * 2, \
+                          temp_track_offset + updater_rod_thickness * 2, \
+                          updater_rod_thickness)
+    carriage_handle += Box(peg_separation * 2, \
+                          updater_rod_thickness * 2, \
+                          updater_rod_thickness)
+    carriage_handle = carriage_handle.translate((0, \
+                    0, \
+                    updater_rod_thickness * 3 + clearance * 2))
+    carriage = carriage_handle + edge_slider1 + edge_slider2 + actuator + corrector1 + corrector2
+    carriage = carriage.translate((-peg_separation, 0, 0))
+    carriage.label = "actuator_carriage"
+    carriage = carriage.translate((updater_x, 0, 0))
+    carriage = carriage.translate((-travel * 3, 0, 0))
+    return carriage
 
-edge_slider1 = Box(peg_separation * 2, updater_rod_thickness * 2, updater_rod_thickness * 3 + track_thickness)
-edge_slider2 = edge_slider1.translate((0, \
-                                       #-1.5 * temp_track_offset, \
-                                       -0.5 * temp_track_offset, \
-                                        track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3 - updater_rod_thickness / 2))
-edge_slider1 = edge_slider1.translate((0, temp_track_offset / 2, track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3 - updater_rod_thickness / 2))
-edge_slider1 -= offset(track, amount=clearance)
-edge_slider2 -= offset(track, amount=clearance)
-#edge_slider1 -= offset(updater, amount=clearance)
-#edge_slider2 -= offset(updater, amount=clearance)
-carriage_handle = Box(updater_rod_thickness * 2, \
-                      #temp_track_offset * 2 + updater_rod_thickness * 2, \
-                      temp_track_offset + updater_rod_thickness * 2, \
-                      updater_rod_thickness)
-carriage_handle += Box(peg_separation * 2, \
-                      #temp_track_offset * 2 + updater_rod_thickness * 2, \
-                      updater_rod_thickness * 2, \
-                      updater_rod_thickness)
-carriage_handle = carriage_handle.translate((0, \
-                #-temp_track_offset / 2, \
-                0, \
-                updater_rod_thickness * 3 + clearance * 2))
-#carriage = carriage_handle + edge_slider1 + edge_slider2  # + updater_sleeve
-carriage = carriage_handle + edge_slider1 + edge_slider2 + actuator + corrector1 + corrector2
-carriage = carriage.translate((-peg_separation, 0, 0))
-carriage.label = "carriage"
 
-carriage = carriage.translate((updater_x, 0, 0))  # carriage moves with the updater
-updater = updater.translate((updater_x, updater_y, 0))
-#parts.append(updater)
-parts.append(carriage)
+actuator_carriage = get_actuator()
+parts.append(actuator_carriage)
 
-#carriage_parts = [carriage, updater]
-carriage_parts = [carriage]
+
+def get_sensor_and_carriage():
+
+    updater_x = 0
+    updater_y = 0
+    #updater_x = peg_separation / 2  # move to check it fits between two pegs
+    #updater_y = travel / 2
+    #updater_x = peg_separation  # move to next peg
+    #updater_y = travel
+
+    sensor = Box(sensor_diag / math.sqrt(2), sensor_diag / math.sqrt(2), sensor_height)
+    sensor -= Box(sensor_diag / math.sqrt(2) - 4, sensor_diag / math.sqrt(2) - 4, sensor_height)\
+        .translate((0, 0, -2))
+    sensor = sensor.rotate(Axis.Z, 45)
+    updater_rod_center_z = sensor_height / 2 - updater_rod_thickness / 2
+    updater_rod = Box(updater_rod_thickness,
+                      travel * 3 + track_width,\
+                       updater_rod_thickness)\
+        .translate((0, \
+                    0, \
+                    updater_rod_center_z))
+    updater_rod += Box( updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness)\
+        .translate((0, travel * 2 - clearance, updater_rod_center_z))
+    updater_rod += Box( updater_rod_thickness * 2, updater_rod_thickness, updater_rod_thickness)\
+        .translate((0, -travel * 2 + clearance, updater_rod_center_z))
+    updater = sensor + updater_rod
+    updater = updater.translate((0, -travel / 2, track_thickness + sensor_height / 2 + clearance * 2))
+    updater_rod_center_z += track_thickness + sensor_height / 2 + clearance * 2
+    updater.label = "sensor"
+
+    edge_slider1 = Box(peg_separation, updater_rod_thickness * 2, updater_rod_thickness * 4 + track_thickness)
+    edge_slider2 = edge_slider1.translate((0, \
+                                           -0.5 * temp_track_offset, \
+                                            track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3))
+    edge_slider1 = edge_slider1.translate((0, temp_track_offset / 2, track_thickness / 2 + updater_rod_thickness + updater_rod_thickness / 3))
+    edge_slider1 -= offset(track, amount=clearance)
+    edge_slider2 -= offset(track, amount=clearance)
+    edge_slider1 -= offset(updater, amount=clearance)
+    edge_slider2 -= offset(updater, amount=clearance)
+    carriage_handle = Box(peg_separation / 2, \
+                          temp_track_offset + updater_rod_thickness * 2, \
+                          updater_rod_thickness)\
+        .translate((0, \
+                    0, \
+                    updater_rod_thickness * 4.5))
+    carriage = carriage_handle + edge_slider1 + edge_slider2
+    carriage.label = "sensor_carriage"
+    carriage = carriage.translate((updater_x, 0, 0))  # carriage moves with the updater
+    updater = updater.translate((updater_x, updater_y, 0))
+    carriage = carriage.translate((-travel * 1, 0, 0))
+    updater = updater.translate((-travel * 1, 0, 0))
+    return updater, carriage
+
+
+sensor, sensor_carriage = get_sensor_and_carriage()
+parts.append(sensor)
+parts.append(sensor_carriage)
+
 
 check_proximity(parts, tolerance=clearance)
 check_connected(parts)
-whole_track = reduce(lambda a, b: a + b, track_parts)
-whole_carriage = reduce(lambda a, b: a + b, carriage_parts)
-export_stl(whole_track, f"track_test_{prototype_label}.stl")
-export_stl(whole_carriage, f"carriage_test_{prototype_label}.stl")
 
 
-if True:
-    delete_all_generated_objects()
-    for part in parts:
-        add_part_to_scene(part, tolerance=clearance)
-    num_frames = 100
-    for frame in range(num_frames):
-        carriage.position += (0.6, 0, 0)
-        move_part_in_scene(carriage, frame=frame)
-    set_frame_range(0, num_frames-1)
-else:
-    group = AnimationGroup(
-        children={"rack": rack_part,
-                "pinion": pinion_part,
-                "support": support},
-        label="assembly"
-    )
-
-    steps = 60
-    time_track = np.linspace(0, 5, steps + 1)
-    y_positions = np.linspace(0, travel, steps + 1)
-    pinion_rotation = -360 * rack_movement / pinion_teeth
-    rotation_track = np.linspace(0, pinion_rotation, steps + 1)
-
-    # check tolerances and export to STL
-    check_proximity(group.children, tolerance=clearance)
-    check_connected(group.children)
-    whole = reduce(lambda a, b: a + b, group.children)
-    export_stl(whole, f"rack_pinion_test_{prototype_label}.stl")
-
-    show(group)
-    animation = Animation()
-    animation.add_track("/assembly/rack", "ty", time_track, normalize_track(y_positions))
-    animation.add_track("/assembly/pinion", "rz", time_track, normalize_track(rotation_track))
-    animation.animate(speed=1)
+delete_all_generated_objects()
+for part in parts:
+    add_part_to_scene(part, tolerance=clearance)
+num_frames = 100
+for frame in range(num_frames):
+    actuator_carriage.position += (0.6, 0, 0)
+    move_part_in_scene(actuator_carriage, frame=frame)
+    sensor.position += (0.6, 0, 0)
+    sensor_carriage.position += (0.6, 0, 0)
+    move_part_in_scene(sensor, frame=frame)
+    move_part_in_scene(sensor_carriage, frame=frame)
+set_frame_range(0, num_frames-1)
