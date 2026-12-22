@@ -25,6 +25,13 @@ def check_connected(parts):
         if not len(part.solids()) == 1:
             print(f"WARNING: Disconnected/empty part: {part.label or part}")
 
+#def get_new_input_position(peg, sensor, expected_trave):
+#    "The carriage has moved sideways, what should this input rods new position be?"""
+#    if peg_pos[0] > sensor_pos[0]:
+#        return min(1, max(0, sensor_x_to_value(sensor_pos[0] - expected_travel)))
+#    else:
+#        return min(1, max(0, sensor_x_to_value(sensor_pos[0] + expected_travel)))
+
 
 # design parameters
 prototype_label = "C"
@@ -81,101 +88,106 @@ slot_length = travel * 2
 track_width = travel * 5
 peg_separation = sensor_diag * peg_separation_factor
 
-pinion = SpurGear(number_of_teeth=pinion_teeth, module=module, height=rod_thickness, backlash=clearance / 2)
-rack = InvoluteRack(number_of_teeth=rack_teeth, module=module, height=rod_thickness, backlash=clearance / 2)
-rack.mesh_to(pinion, target_dir=LEFT, offset=-rack_teeth / 2, backlash=clearance * 1.2, angle_bias=0)
-pinion_part = pinion.build_part()
-rack_part = rack.build_part()
 
-# make a hole in the pinion for the axle
-if pinion.r_base - axle_hole_radius < min_thickness:
-    print("WARNING: Gear too small for safe axle")
-hole_obj = pinion.center_location_top * Hole(radius=axle_hole_radius, depth=rod_thickness)
-pinion_part = pinion_part.cut(hole_obj)
+def get_rack_and_pinion():
+    pinion = SpurGear(number_of_teeth=pinion_teeth, module=module, height=rod_thickness, backlash=clearance / 2)
+    rack = InvoluteRack(number_of_teeth=rack_teeth, module=module, height=rod_thickness, backlash=clearance / 2)
+    rack.mesh_to(pinion, target_dir=LEFT, offset=-rack_teeth / 2, backlash=clearance * 1.2, angle_bias=0)
+    pinion_part = pinion.build_part()
+    rack_part = rack.build_part()
 
-# make rack into a rod of the correct thickness
-rack_base_height = rack_part.edges().filter_by(Axis.X)[0].length
-rack_base = rack_part.faces().sort_by(Axis.X)[0]
-rack_part += extrude(rack_base, amount=rod_thickness - rack_base_height)
-rack_end1 = rack_part.faces().sort_by(Axis.Y)[0]
-rack_part += extrude(rack_end1, amount=travel + rod_thickness * 2)
-rack_end2 = rack_part.faces().sort_by(Axis.Y)[-1]
-rack_part += extrude(rack_end2, amount=travel + rod_thickness * 2)
+    # make a hole in the pinion for the axle
+    if pinion.r_base - axle_hole_radius < min_thickness:
+        print("WARNING: Gear too small for safe axle")
+    hole_obj = pinion.center_location_top * Hole(radius=axle_hole_radius, depth=rod_thickness)
+    pinion_part = pinion_part.cut(hole_obj)
 
-# add end stoppers to the rod
-rack_part += Box(rod_thickness * 2, rod_thickness - clearance, rod_thickness).translate((rack_end1.center().X, travel + rod_thickness * 1.5 + clearance / 2, rod_thickness / 2))
-rack_part += Box(rod_thickness * 2, rod_thickness - clearance, rod_thickness).translate((rack_end1.center().X, -(travel * 2 + rod_thickness * 1.5 + clearance / 2), rod_thickness / 2))
+    # make rack into a rod of the correct thickness
+    rack_base_height = rack_part.edges().filter_by(Axis.X)[0].length
+    rack_base = rack_part.faces().sort_by(Axis.X)[0]
+    rack_part += extrude(rack_base, amount=rod_thickness - rack_base_height)
+    rack_end1 = rack_part.faces().sort_by(Axis.Y)[0]
+    rack_part += extrude(rack_end1, amount=travel + rod_thickness * 2)
+    rack_end2 = rack_part.faces().sort_by(Axis.Y)[-1]
+    rack_part += extrude(rack_end2, amount=travel + rod_thickness * 2)
 
-# make an axle to hold the pinion
-axle_length = rod_thickness + clearance * 2
-axle = Cylinder(radius=axle_radius, height=axle_length)
-axle.location = Pos(0, 0, rod_thickness / 2)
+    # add end stoppers to the rod
+    rack_part += Box(rod_thickness * 2, rod_thickness - clearance, rod_thickness).translate((rack_end1.center().X, travel + rod_thickness * 1.5 + clearance / 2, rod_thickness / 2))
+    rack_part += Box(rod_thickness * 2, rod_thickness - clearance, rod_thickness).translate((rack_end1.center().X, -(travel * 2 + rod_thickness * 1.5 + clearance / 2), rod_thickness / 2))
 
-# make a sleeve to stop the pinion from sliding off the axle
-pinion_sleeve = Box(axle_radius * 2, pinion.r_base * 6, rod_thickness / 2).translate((0, 0, rod_thickness * 1.25 + clearance))
-pinion_sleeve += Box(axle_radius * 2, rod_thickness, rod_thickness + clearance * 2).translate((0, pinion.r_base * 3 - rod_thickness / 2, rod_thickness / 2))
-pinion_sleeve += Box(axle_radius * 2, rod_thickness, rod_thickness + clearance * 2).translate((0, -(pinion.r_base * 3 - rod_thickness / 2), rod_thickness / 2))
+    # make an axle to hold the pinion
+    axle_length = rod_thickness + clearance * 2
+    axle = Cylinder(radius=axle_radius, height=axle_length)
+    axle.location = Pos(0, 0, rod_thickness / 2)
 
-# make sleeves to support the rod
-sleeve_sketch = Plane.XZ * Rectangle(rod_thickness * 2, rod_thickness * 2)
-sleeve_sketch -= offset(sleeve_sketch, amount=-(rod_thickness / 2 - clearance))
-sleeve1 = extrude(sleeve_sketch, amount = rod_thickness)
-sleeve1.location = Pos(rack_end1.center())
-sleeve2 = sleeve1.located(Pos(rack_end2.center() +
-                              (0, travel + rod_thickness, 0)))
+    # make a sleeve to stop the pinion from sliding off the axle
+    pinion_sleeve = Box(axle_radius * 2, pinion.r_base * 6, rod_thickness / 2).translate((0, 0, rod_thickness * 1.25 + clearance))
+    pinion_sleeve += Box(axle_radius * 2, rod_thickness, rod_thickness + clearance * 2).translate((0, pinion.r_base * 3 - rod_thickness / 2, rod_thickness / 2))
+    pinion_sleeve += Box(axle_radius * 2, rod_thickness, rod_thickness + clearance * 2).translate((0, -(pinion.r_base * 3 - rod_thickness / 2), rod_thickness / 2))
 
-# make a back piece to join the sleeves to the axle
-back_height = axle_radius - sleeve1.faces().sort_by(Axis.X)[0].center().X
-back_width = travel * 2 + rod_thickness * 4
-back_thickness = rod_thickness / 2
-back = Box(back_height, back_width, back_thickness)
-back.location = Pos(-back_height / 2 + axle_radius, 0, -(back_thickness /2 + clearance))
+    # make sleeves to support the rod
+    sleeve_sketch = Plane.XZ * Rectangle(rod_thickness * 2, rod_thickness * 2)
+    sleeve_sketch -= offset(sleeve_sketch, amount=-(rod_thickness / 2 - clearance))
+    sleeve1 = extrude(sleeve_sketch, amount = rod_thickness)
+    sleeve1.location = Pos(rack_end1.center())
+    sleeve2 = sleeve1.located(Pos(rack_end2.center() +
+                                  (0, travel + rod_thickness, 0)))
 
-support = back + axle + pinion_sleeve + sleeve1 + sleeve2
+    # make a back piece to join the sleeves to the axle
+    back_height = axle_radius - sleeve1.faces().sort_by(Axis.X)[0].center().X
+    back_width = travel * 2 + rod_thickness * 4
+    back_thickness = rod_thickness / 2
+    back = Box(back_height, back_width, back_thickness)
+    back.location = Pos(-back_height / 2 + axle_radius, 0, -(back_thickness /2 + clearance))
 
-track_sketch = Rectangle(peg_separation * (num_pegs + 1), temp_track_offset) - \
-    GridLocations(peg_separation, 0, num_pegs, 1) * \
-    SlotOverall(width = slot_length + slot_width, height = slot_width, rotation=90)
-track1 = extrude(track_sketch, track_thickness)
-track2 = track1.translate((0, -temp_track_offset, 0))
-track_foot = Box(updater_rod_thickness, updater_rod_thickness, updater_rod_thickness)
-#track_foot -= Box(updater_rod_thickness - 4, updater_rod_thickness - 4, updater_rod_thickness)
-track_feet = GridLocations(travel * 3.5, travel * 4, 2, 2)\
-      * track_foot.translate((0, 0, -updater_rod_thickness / 2 ))
-#track = track1 + track2 + track_feet
-track = track1 + track_feet
-track.label = "track"
+    support = back + axle + pinion_sleeve + sleeve1 + sleeve2
 
-parts = [track]
-track_parts = [track]
 
-for peg_idx in range(num_pegs):
-    peg_head = Cylinder(peg_radius, peg_height)
-    peg_head = peg_head.translate((0, 0, track_thickness + peg_height / 2 + clearance))
-    peg_foot = Cylinder(peg_foot_radius, track_thickness + clearance * 2).\
-        translate((0, 0, track_thickness / 2))
-    peg_root = Cylinder(peg_radius, peg_height / 2)
-    peg_root = peg_root.translate((0, 0, - (peg_height / 4 + clearance)))
-    peg = peg_head + peg_foot + peg_root
-    peg = peg.translate(\
-        (peg_separation * (peg_idx - (num_pegs - 1) / 2),\
-        0,\
-        0))
-    temp_peg = peg.translate((0, -temp_track_offset, 0))
-    temp_peg = temp_peg.translate(\
-        (0,\
-        -slot_length / 2 + slot_length * temp_peg_values[peg_idx],\
-        0))
-    temp_peg.label = f"temp_peg.{peg_idx:03d}"
-    #parts.append(temp_peg)
-    #track_parts.append(temp_peg)
-    peg = peg.translate(\
-        (0,\
-        -slot_length / 2 + slot_length * peg_values[peg_idx],\
-        0))
-    peg.label = f"peg.{peg_idx:03d}"
-    parts.append(peg)
-    track_parts.append(peg)
+def get_track():
+    track_sketch = Rectangle(peg_separation * (num_pegs + 1), temp_track_offset) - \
+        GridLocations(peg_separation, 0, num_pegs, 1) * \
+        SlotOverall(width = slot_length + slot_width, height = slot_width, rotation=90)
+    track1 = extrude(track_sketch, track_thickness)
+    track2 = track1.translate((0, -temp_track_offset, 0))
+    track_foot = Box(updater_rod_thickness, updater_rod_thickness, updater_rod_thickness)
+    #track_foot -= Box(updater_rod_thickness - 4, updater_rod_thickness - 4, updater_rod_thickness)
+    track_feet = GridLocations(travel * 3.5, travel * 4, 2, 2)\
+          * track_foot.translate((0, 0, -updater_rod_thickness / 2 ))
+    #track = track1 + track2 + track_feet
+    track = track1 + track_feet
+    track.label = "track"
+    return track
+
+
+def get_pegs():
+    pegs = []
+    for peg_idx in range(num_pegs):
+        peg_head = Cylinder(peg_radius, peg_height)
+        peg_head = peg_head.translate((0, 0, track_thickness + peg_height / 2 + clearance))
+        peg_foot = Cylinder(peg_foot_radius, track_thickness + clearance * 2).\
+            translate((0, 0, track_thickness / 2))
+        peg_root = Cylinder(peg_radius, peg_height / 2)
+        peg_root = peg_root.translate((0, 0, - (peg_height / 4 + clearance)))
+        peg = peg_head + peg_foot + peg_root
+        peg = peg.translate(\
+            (peg_separation * (peg_idx - (num_pegs - 1) / 2),\
+            0,\
+            0))
+        temp_peg = peg.translate((0, -temp_track_offset, 0))
+        temp_peg = temp_peg.translate(\
+            (0,\
+            -slot_length / 2 + slot_length * temp_peg_values[peg_idx],\
+            0))
+        temp_peg.label = f"temp_peg.{peg_idx:03d}"
+        #parts.append(temp_peg)
+        #track_parts.append(temp_peg)
+        peg = peg.translate(\
+            (0,\
+            -slot_length / 2 + slot_length * peg_values[peg_idx],\
+            0))
+        peg.label = f"peg.{peg_idx:03d}"
+        pegs.append(peg)
+    return pegs
 
 
 def get_actuator():
@@ -237,10 +249,6 @@ def get_actuator():
     return carriage
 
 
-actuator_carriage = get_actuator()
-parts.append(actuator_carriage)
-
-
 def get_sensor_and_carriage():
 
     updater_x = 0
@@ -294,10 +302,19 @@ def get_sensor_and_carriage():
     return updater, carriage
 
 
+track = get_track()
+parts = [track]
+
+pegs = get_pegs()
+for peg in pegs:
+    parts.append(peg)
+
+#actuator_carriage = get_actuator()
+#parts.append(actuator_carriage)
+
 sensor, sensor_carriage = get_sensor_and_carriage()
 parts.append(sensor)
 parts.append(sensor_carriage)
-
 
 check_proximity(parts, tolerance=clearance)
 check_connected(parts)
@@ -308,8 +325,8 @@ for part in parts:
     add_part_to_scene(part, tolerance=clearance)
 num_frames = 100
 for frame in range(num_frames):
-    actuator_carriage.position += (0.6, 0, 0)
-    move_part_in_scene(actuator_carriage, frame=frame)
+    #actuator_carriage.position += (0.6, 0, 0)
+    #move_part_in_scene(actuator_carriage, frame=frame)
     sensor.position += (0.6, 0, 0)
     sensor_carriage.position += (0.6, 0, 0)
     move_part_in_scene(sensor, frame=frame)
