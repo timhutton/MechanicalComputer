@@ -64,7 +64,7 @@ peg_height_factor = 1
 peg_separation_factor = 1
 num_pegs = 1
 peg_values = [0.5] * num_pegs
-peg_values[0] = 1
+peg_values[0] = 0
 temp_peg_values = [1] * num_pegs
 temp_peg_values[0] = 0.25
 peg_foot_radius = 3
@@ -330,7 +330,7 @@ for frame in range(num_frames):
     sensor.position += (0.8 , 0, 0)
     sensor_carriage.position += (0.8, 0, 0)
     while pegs[0].distance(sensor) <= 0:
-        pegs[0].position += (0, 0.05, 0)
+        sensor.position += (0, 0.05, 0)
     move_part_in_scene(sensor, frame=frame)
     move_part_in_scene(sensor_carriage, frame=frame)
     move_part_in_scene(pegs[0], frame=frame)
