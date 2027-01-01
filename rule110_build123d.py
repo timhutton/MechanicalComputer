@@ -34,31 +34,13 @@ def check_connected(parts):
 
 
 # design parameters
-prototype_label = "C"
-if prototype_label == "A":
-    travel = 30  # mm distance the sensors move between 0 and 1
-    rod_thickness = 6  # mm
-    rack_teeth = 8  # per distance of travel
-    pinion_teeth = 12
-    clearance = 1.0  # mm - parts closer than this may fuse during MJF printing
-    axle_radius = 3
-    min_thickness = 3  # nothing should be thinner than this
-elif prototype_label == "B":
-    travel = 20  # mm distance the sensors move between 0 and 1
-    rod_thickness = 5  # mm
-    rack_teeth = 6  # per distance of travel
-    pinion_teeth = 10
-    clearance = 0.7  # mm - parts closer than this may fuse during MJF printing
-    axle_radius = 2
-    min_thickness = 2  # nothing should be thinner than this
-else:
-    travel = 15  # mm distance the sensors move between 0 and 1
-    rod_thickness = 4  # mm
-    rack_teeth = 6  # per distance of travel
-    pinion_teeth = 10
-    clearance = 0.5  # mm - parts closer than this may fuse during MJF printing
-    axle_radius = 2
-    min_thickness = 2  # nothing should be thinner than this
+travel = 15  # mm distance the sensors move between 0 and 1
+rod_thickness = 4  # mm
+rack_teeth = 6  # per distance of travel
+pinion_teeth = 10
+clearance = 0.2  # mm - reccommented by Anthony Zhang, MJF does suggest 0.5mm
+axle_radius = 2
+min_thickness = 2  # nothing should be thinner than this
 
 peg_height_factor = 1
 peg_separation_factor = 1
@@ -87,6 +69,10 @@ slot_width = peg_foot_radius * 2 + clearance * 2
 slot_length = travel * 2
 track_width = travel * 5
 peg_separation = sensor_diag * peg_separation_factor
+
+
+def random_color():
+    return tuple(np.random.rand(3))
 
 
 def get_rack_and_pinion():
@@ -141,6 +127,14 @@ def get_rack_and_pinion():
     back.location = Pos(-back_height / 2 + axle_radius, 0, -(back_thickness /2 + clearance))
 
     support = back + axle + pinion_sleeve + sleeve1 + sleeve2
+    support.label = "rack_pinion_supprt"
+    support.color = random_color()
+    rack_part.label = "rack"
+    rack_part.color = random_color()
+    pinion_part.label = "pinion"
+    pinion_part.color = random_color()
+    
+    return rack_part, pinion_part, support
 
 
 def get_track():
@@ -156,6 +150,7 @@ def get_track():
     #track = track1 + track2 + track_feet
     track = track1 + track_feet
     track.label = "track"
+    track.color = random_color()
     return track
 
 
@@ -186,6 +181,7 @@ def get_pegs():
             -slot_length / 2 + slot_length * peg_values[peg_idx],\
             0))
         peg.label = f"peg.{peg_idx:03d}"
+        peg.color = random_color()
         pegs.append(peg)
     return pegs
 
@@ -277,6 +273,7 @@ def get_sensor_and_carriage():
     updater = updater.translate((0, -travel / 2, track_thickness + sensor_height / 2 + clearance * 2))
     updater_rod_center_z += track_thickness + sensor_height / 2 + clearance * 2
     updater.label = "sensor"
+    updater.color = random_color()
 
     edge_slider1 = Box(peg_separation, updater_rod_thickness * 2, updater_rod_thickness * 4 + track_thickness)
     edge_slider2 = edge_slider1.translate((0, \
@@ -295,6 +292,7 @@ def get_sensor_and_carriage():
                     updater_rod_thickness * 4.5))
     carriage = carriage_handle + edge_slider1 + edge_slider2
     carriage.label = "sensor_carriage"
+    carriage.color = random_color()
     carriage = carriage.translate((updater_x, 0, 0))  # carriage moves with the updater
     updater = updater.translate((updater_x, updater_y, 0))
     carriage = carriage.translate((-travel * 1, 0, 0))
@@ -316,13 +314,22 @@ sensor, sensor_carriage = get_sensor_and_carriage()
 parts.append(sensor)
 parts.append(sensor_carriage)
 
+rack, pinion, rack_pinion_support = get_rack_and_pinion()
+rpp = (0, 100, 0)
+rack.position += rpp
+parts.append(rack)
+pinion.position += rpp
+parts.append(pinion)
+rack_pinion_support.position += rpp
+parts.append(rack_pinion_support)
+
 check_proximity(parts, tolerance=clearance)
 check_connected(parts)
-
 
 delete_all_generated_objects()
 for part in parts:
     add_part_to_scene(part, tolerance=clearance)
+    
 num_frames = 50
 for frame in range(num_frames):
     #actuator_carriage.position += (0.6, 0, 0)
