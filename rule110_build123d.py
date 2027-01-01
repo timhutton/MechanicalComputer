@@ -44,7 +44,7 @@ min_thickness = 2  # nothing should be thinner than this
 
 peg_height_factor = 1
 peg_separation_factor = 1
-num_pegs = 1
+num_pegs = 3
 peg_values = [0.5] * num_pegs
 peg_values[0] = 0
 temp_peg_values = [1] * num_pegs
@@ -245,7 +245,7 @@ def get_actuator():
     return carriage
 
 
-def get_sensor_and_carriage():
+def get_sensors_and_carriage():
 
     updater_x = 0
     updater_y = 0
@@ -272,8 +272,6 @@ def get_sensor_and_carriage():
     updater = sensor + updater_rod
     updater = updater.translate((0, -travel / 2, track_thickness + sensor_height / 2 + clearance * 2))
     updater_rod_center_z += track_thickness + sensor_height / 2 + clearance * 2
-    updater.label = "sensor"
-    updater.color = random_color()
 
     edge_slider1 = Box(peg_separation, updater_rod_thickness * 2, updater_rod_thickness * 4 + track_thickness)
     edge_slider2 = edge_slider1.translate((0, \
@@ -296,8 +294,21 @@ def get_sensor_and_carriage():
     carriage = carriage.translate((updater_x, 0, 0))  # carriage moves with the updater
     updater = updater.translate((updater_x, updater_y, 0))
     carriage = carriage.translate((-travel * 1, 0, 0))
-    updater = updater.translate((-travel * 1, 0, 0))
-    return updater, carriage
+    
+    sensorA = updater.translate((-travel * 1, 0, 0))
+    sensorA.label = "sensorA"
+    sensorA.color = random_color()
+    
+    sensorB = sensorA.translate((-peg_separation, 0, 0))
+    sensorB.label = "sensorB"
+    sensorB.color = random_color()
+    
+    sensorC = sensorB.translate((-peg_separation, 0, 0))
+    sensorC.label = "sensorC"
+    sensorC.color = random_color()
+    
+    
+    return sensorA, sensorB, sensorC, carriage
 
 
 track = get_track()
@@ -310,8 +321,10 @@ for peg in pegs:
 #actuator_carriage = get_actuator()
 #parts.append(actuator_carriage)
 
-sensor, sensor_carriage = get_sensor_and_carriage()
-parts.append(sensor)
+sensorA, sensorB, sensorC, sensor_carriage = get_sensors_and_carriage()
+parts.append(sensorA)
+parts.append(sensorB)
+parts.append(sensorC)
 parts.append(sensor_carriage)
 
 rack, pinion, rack_pinion_support = get_rack_and_pinion()
@@ -330,15 +343,20 @@ delete_all_generated_objects()
 for part in parts:
     add_part_to_scene(part, tolerance=clearance)
     
+carriage_movement = (0.8, 0, 0)
+    
 num_frames = 50
 for frame in range(num_frames):
     #actuator_carriage.position += (0.6, 0, 0)
     #move_part_in_scene(actuator_carriage, frame=frame)
-    sensor.position += (0.8 , 0, 0)
-    sensor_carriage.position += (0.8, 0, 0)
-    while pegs[0].distance(sensor) <= 0:
-        sensor.position += (0, 0.05, 0)
-    move_part_in_scene(sensor, frame=frame)
+    sensorA.position += carriage_movement
+    sensorB.position += carriage_movement
+    sensorC.position += carriage_movement
+    sensor_carriage.position += carriage_movement
+    for sensor in [sensorA, sensorB, sensorC]:
+        while pegs[0].distance(sensor) <= 0:
+            sensor.position += (0, 0.05, 0)
+        move_part_in_scene(sensor, frame=frame)
     move_part_in_scene(sensor_carriage, frame=frame)
     move_part_in_scene(pegs[0], frame=frame)
 set_frame_range(0, num_frames-1)
